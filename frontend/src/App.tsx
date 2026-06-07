@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Chip, CssBaseline, Paper, ThemeProvider, Typography, createTheme } from "@mui/material";
 import { fetchOverview } from "./api/client";
 import { APP_CODE, APP_NAME, APP_THEME } from "./constants/app";
 import { REQUEST_MESSAGES } from "./constants/messages";
 import { createFallbackOverview } from "./state/dashboard";
-import type { OverviewResponse } from "./types";
+import { TaskStatus, type OverviewResponse } from "./types";
 import { FeatureStrip } from "./components/FeatureStrip";
 import { MetricGrid } from "./components/MetricGrid";
 import { OperationsTable } from "./components/OperationsTable";
+import { useTaskState } from "./hooks/useTaskState";
 
 const theme = createTheme({
   palette: {
@@ -23,6 +24,7 @@ const theme = createTheme({
 export default function App() {
   const [overview, setOverview] = useState<OverviewResponse>(createFallbackOverview());
   const [notice, setNotice] = useState(REQUEST_MESSAGES.overviewFallback);
+  const { getTaskStatus, transitionTask, isCompleted, getTaskUpdatedAt } = useTaskState();
 
   useEffect(() => {
     fetchOverview()
@@ -32,6 +34,26 @@ export default function App() {
       })
       .catch(() => setNotice(REQUEST_MESSAGES.overviewFallback));
   }, []);
+
+  const sortedRecords = useMemo(() => {
+    return [...overview.records].sort((a, b) => {
+      const aCompleted = isCompleted(a.key);
+      const bCompleted = isCompleted(b.key);
+
+      if (aCompleted !== bCompleted) {
+        return aCompleted ? 1 : -1;
+      }
+
+      const aUpdated = getTaskUpdatedAt(a.key) ?? 0;
+      const bUpdated = getTaskUpdatedAt(b.key) ?? 0;
+
+      if (aUpdated !== bUpdated) {
+        return bUpdated - aUpdated;
+      }
+
+      return 0;
+    });
+  }, [overview.records, isCompleted, getTaskUpdatedAt]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -56,7 +78,11 @@ export default function App() {
           <FeatureStrip items={overview.features} />
           <Box className="work-panel">
             <Typography variant="h5" gutterBottom>运营任务流</Typography>
-            <OperationsTable records={overview.records} />
+            <OperationsTable
+              records={sortedRecords}
+              getTaskStatus={getTaskStatus}
+              onProcess={transitionTask}
+            />
           </Box>
         </section>
       </main>

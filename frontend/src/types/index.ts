@@ -13,6 +13,12 @@ export interface KpiItem {
   tone: string;
 }
 
+export enum TaskStatus {
+  PENDING = "待处理",
+  IN_PROGRESS = "进行中",
+  COMPLETED = "已完成",
+}
+
 export interface OperationRecord {
   key: string;
   name: string;
@@ -20,6 +26,15 @@ export interface OperationRecord {
   status: string;
   metric: string;
   priority: string;
+  taskStatus?: TaskStatus;
+  updatedAt?: number;
+}
+
+export interface TaskState {
+  [key: string]: {
+    taskStatus: TaskStatus;
+    updatedAt: number;
+  };
 }
 
 export interface OverviewResponse {
